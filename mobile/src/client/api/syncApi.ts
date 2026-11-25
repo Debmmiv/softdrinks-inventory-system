@@ -19,6 +19,8 @@ export interface DownstreamResponse {
     units_per_case: number;
     reorder_threshold_bottles: number;
     total_stock_bottles: number;
+    price_per_case?: number;
+    price_per_bottle?: number;
     is_active: boolean;
     updated_at: string;
   }[];
@@ -184,6 +186,8 @@ export interface CatalogProduct {
   units_per_case: number;
   reorder_threshold_bottles: number;
   total_stock_bottles: number;
+  price_per_case?: number;
+  price_per_bottle?: number;
   is_active: boolean;
   updated_at: string;
 }
@@ -194,6 +198,8 @@ export interface ProductFormPayload {
   bottle_size: string;
   units_per_case: number;
   reorder_threshold_bottles: number;
+  price_per_case?: number;
+  price_per_bottle?: number;
 }
 
 /** Owner view of the catalog, including deactivated products. */
@@ -252,14 +258,24 @@ export interface MovementRow {
   transaction_count: number;
 }
 
+export interface CashTotals {
+  total_expected_amount: number;
+  total_actual_cash: number;
+  total_cash_variance: number;
+  sales_count: number;
+}
+
 export interface SummaryParams {
   start_date?: string;
   end_date?: string;
   type?: 'DELIVERY' | 'RELEASE' | 'ADJUSTMENT';
 }
 
-export async function fetchSummaryApi(params: SummaryParams = {}): Promise<{ movements: MovementRow[] }> {
-  const response = await apiClient.get<{ movements: MovementRow[] }>('/reports/summary', { params });
+export async function fetchSummaryApi(params: SummaryParams = {}): Promise<{
+  cash?: CashTotals;
+  movements: MovementRow[];
+}> {
+  const response = await apiClient.get<{ cash?: CashTotals; movements: MovementRow[] }>('/reports/summary', { params });
   return response.data;
 }
 

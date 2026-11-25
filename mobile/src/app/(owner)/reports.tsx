@@ -83,6 +83,12 @@ export default function ReportsScreen() {
   const [type, setType] = useState<TypeFilter>('ALL');
   const [replenishment, setReplenishment] = useState<ReplenishmentItem[]>([]);
   const [movements, setMovements] = useState<MovementRow[]>([]);
+  const [cashTotals, setCashTotals] = useState<{
+    total_expected_amount: number;
+    total_actual_cash: number;
+    total_cash_variance: number;
+    sales_count: number;
+  } | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -99,6 +105,7 @@ export default function ReportsScreen() {
         const [rep, sum] = await Promise.all([fetchReplenishmentApi(), fetchSummaryApi(buildParams(r, t))]);
         setReplenishment(rep.replenishment);
         setMovements(sum.movements);
+        setCashTotals(sum.cash || null);
       } catch (err: any) {
         setError(err?.response?.data?.error || 'Failed to load reports.');
       } finally {
@@ -197,6 +204,50 @@ export default function ReportsScreen() {
 
       <Text style={[styles.sectionTitle, { marginTop: 24 }]}>STOCK MOVEMENT SUMMARY</Text>
 
+      {/* Cash Collection & Reconciliation Summary */}
+      {cashTotals && cashTotals.sales_count > 0 && (
+        <View style={styles.cashSummaryCard}>
+          <View style={styles.cashCardHeader}>
+            <Ionicons name="wallet-outline" size={20} color="#1E40AF" />
+            <Text style={styles.cashCardTitle}>CASH COLLECTION & RECONCILIATION</Text>
+          </View>
+          <View style={styles.cashMetricsRow}>
+            <View style={styles.cashMetric}>
+              <Text style={styles.cashMetricLabel}>Expected Sales</Text>
+              <Text style={styles.cashMetricValue}>₱{cashTotals.total_expected_amount.toFixed(2)}</Text>
+            </View>
+            <View style={styles.cashMetric}>
+              <Text style={styles.cashMetricLabel}>Actual Cash</Text>
+              <Text style={[styles.cashMetricValue, { color: '#16A34A' }]}>
+                ₱{cashTotals.total_actual_cash.toFixed(2)}
+              </Text>
+            </View>
+            <View style={styles.cashMetric}>
+              <Text style={styles.cashMetricLabel}>Discrepancy</Text>
+              <Text
+                style={[
+                  styles.cashMetricValue,
+                  {
+                    color:
+                      cashTotals.total_cash_variance < 0
+                        ? '#DC2626'
+                        : cashTotals.total_cash_variance > 0
+                          ? '#D97706'
+                          : '#16A34A',
+                  },
+                ]}
+              >
+                {cashTotals.total_cash_variance === 0
+                  ? '₱0.00'
+                  : cashTotals.total_cash_variance < 0
+                    ? `-₱${Math.abs(cashTotals.total_cash_variance).toFixed(2)}`
+                    : `+₱${cashTotals.total_cash_variance.toFixed(2)}`}
+              </Text>
+            </View>
+          </View>
+        </View>
+      )}
+
       <View style={styles.chipRow}>
         {RANGES.map((r) => (
           <Chip key={r.key} label={r.label} active={range === r.key} onPress={() => setRange(r.key)} />
@@ -286,6 +337,20 @@ const styles = StyleSheet.create({
   },
   forecastTitle: { fontSize: 14, fontWeight: '700', color: '#0F172A' },
   forecastSubtitle: { fontSize: 12, color: '#64748B', marginTop: 2 },
+  cashSummaryCard: {
+    backgroundColor: '#EFF6FF',
+    borderRadius: 14,
+    padding: 16,
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
+  },
+  cashCardHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 },
+  cashCardTitle: { fontSize: 11, fontWeight: '800', color: '#1E40AF', letterSpacing: 0.8 },
+  cashMetricsRow: { flexDirection: 'row', gap: 8 },
+  cashMetric: { flex: 1, backgroundColor: '#fff', padding: 10, borderRadius: 8, borderWidth: 1, borderColor: '#DBEAFE' },
+  cashMetricLabel: { fontSize: 11, color: '#64748B', fontWeight: '500' },
+  cashMetricValue: { fontSize: 14, fontWeight: '800', color: '#0F172A', marginTop: 4 },
   sectionTitle: { fontSize: 11, fontWeight: '700', color: '#64748B', letterSpacing: 1, marginBottom: 10 },
   okCard: {
     flexDirection: 'row',

@@ -22,6 +22,15 @@ export interface Transaction {
   reason: AdjustmentReason | null; // Required only for ADJUSTMENT (FR14)
   remarks: string | null;          // Optional free-text notes
   reference_tag: string | null;    // Optional: Customer name, Receipt #, or Supplier DR # (FR30)
+  release_sub_type?: 'DIRECT_SALE' | 'DELIVERY_DISPATCH' | null;
+  expected_amount?: number | null;
+  actual_cash?: number | null;
+  cash_variance?: number | null;
+  remittance_status?: 'SETTLED' | 'PENDING' | 'SHORTAGE' | 'OVERAGE' | null;
+  returned_cases?: number | null;
+  returned_loose_bottles?: number | null;
+  remitted_at?: string | null;
+  remittance_notes?: string | null;
   created_at: string;              // ISO 8601 UTC timestamp
 }
 
@@ -34,4 +43,12 @@ export interface NewTransactionInput {
   reason?: AdjustmentReason;
   remarks?: string;
   reference_tag?: string;
+  release_sub_type?: 'DIRECT_SALE' | 'DELIVERY_DISPATCH';
+  expected_amount?: number;
+  actual_cash?: number;
+  cash_variance?: number;
+  remittance_status?: 'SETTLED' | 'PENDING' | 'SHORTAGE' | 'OVERAGE';
+  returned_cases?: number;
+  returned_loose_bottles?: number;
+  remittance_notes?: string;
 }

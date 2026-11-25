@@ -167,6 +167,16 @@ export default function SettingsScreen() {
 
           <TouchableOpacity
             style={[styles.actionBtn, { borderTopWidth: 1, borderTopColor: '#F1F5F9' }]}
+            onPress={() => router.push('/(owner)/remittance' as any)}
+            activeOpacity={0.7}
+          >
+            <Ionicons name="cash-outline" size={20} color="#2563EB" />
+            <Text style={styles.actionText}>Route Delivery Remittance</Text>
+            <Ionicons name="chevron-forward" size={16} color="#CBD5E1" />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.actionBtn, { borderTopWidth: 1, borderTopColor: '#F1F5F9' }]}
             onPress={() => router.push('/(owner)/backup' as any)}
             activeOpacity={0.7}
           >

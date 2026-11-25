@@ -24,6 +24,15 @@ interface IncomingTx {
   reason?: 'breakage' | 'damage' | 'loss' | 'count_correction' | null;
   remarks?: string | null;
   reference_tag?: string | null;
+  release_sub_type?: 'DIRECT_SALE' | 'DELIVERY_DISPATCH' | null;
+  expected_amount?: number | null;
+  actual_cash?: number | null;
+  cash_variance?: number | null;
+  remittance_status?: 'SETTLED' | 'PENDING' | 'SHORTAGE' | 'OVERAGE' | null;
+  returned_cases?: number | null;
+  returned_loose_bottles?: number | null;
+  remitted_at?: string | null;
+  remittance_notes?: string | null;
   created_at: string;
 }
 
@@ -88,6 +97,15 @@ async function applyTransaction(params: {
             reason: tx.reason ?? null,
             remarks: tx.remarks ?? null,
             reference_tag: tx.reference_tag ?? null,
+            release_sub_type: tx.release_sub_type ?? null,
+            expected_amount: tx.expected_amount ?? null,
+            actual_cash: tx.actual_cash ?? null,
+            cash_variance: tx.cash_variance ?? null,
+            remittance_status: tx.remittance_status ?? null,
+            returned_cases: tx.returned_cases ?? null,
+            returned_loose_bottles: tx.returned_loose_bottles ?? null,
+            remitted_at: tx.remitted_at ? new Date(tx.remitted_at) : null,
+            remittance_notes: tx.remittance_notes ?? null,
             created_at: new Date(tx.created_at || Date.now()),
             stock_after_sync: stockAfter,
             synced_by: syncedBy,

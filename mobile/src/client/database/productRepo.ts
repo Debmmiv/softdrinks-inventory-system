@@ -64,14 +64,16 @@ export async function upsertProduct(product: Product): Promise<void> {
   await db.runAsync(
     `INSERT INTO ${TABLES.PRODUCTS}
        (id, brand_name, product_name, bottle_size, units_per_case,
-        reorder_threshold_bottles, local_stock_bottles, is_active, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        reorder_threshold_bottles, local_stock_bottles, price_per_case, price_per_bottle, is_active, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET
        brand_name                = excluded.brand_name,
        product_name              = excluded.product_name,
        bottle_size               = excluded.bottle_size,
        reorder_threshold_bottles = excluded.reorder_threshold_bottles,
        local_stock_bottles       = excluded.local_stock_bottles,
+       price_per_case            = excluded.price_per_case,
+       price_per_bottle          = excluded.price_per_bottle,
        is_active                 = excluded.is_active,
        updated_at                = excluded.updated_at`,
     [
@@ -82,6 +84,8 @@ export async function upsertProduct(product: Product): Promise<void> {
       product.units_per_case,
       product.reorder_threshold_bottles,
       product.local_stock_bottles,
+      product.price_per_case ?? 0,
+      product.price_per_bottle ?? 0,
       product.is_active ? 1 : 0,
       product.updated_at,
     ]

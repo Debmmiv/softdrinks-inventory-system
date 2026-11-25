@@ -162,6 +162,8 @@ class SyncEngine {
             units_per_case: p.units_per_case,
             reorder_threshold_bottles: p.reorder_threshold_bottles,
             local_stock_bottles: reconcileLocalStock(p.total_stock_bottles, pendingDelta),
+            price_per_case: p.price_per_case ?? 0,
+            price_per_bottle: p.price_per_bottle ?? 0,
             is_active: p.is_active,
             updated_at: p.updated_at,
           });

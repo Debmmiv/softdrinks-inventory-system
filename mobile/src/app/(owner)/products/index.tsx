@@ -43,6 +43,8 @@ interface FormState {
   bottle_size: string;
   units_per_case: string;
   reorder_threshold_bottles: string;
+  price_per_case: string;
+  price_per_bottle: string;
 }
 
 const EMPTY_FORM: FormState = {
@@ -51,6 +53,8 @@ const EMPTY_FORM: FormState = {
   bottle_size: '',
   units_per_case: '24',
   reorder_threshold_bottles: '0',
+  price_per_case: '0',
+  price_per_bottle: '0',
 };
 
 function describeStock(bottles: number, unitsPerCase: number): string {
@@ -114,6 +118,8 @@ export default function ProductManagementScreen() {
       bottle_size: product.bottle_size,
       units_per_case: String(product.units_per_case),
       reorder_threshold_bottles: String(product.reorder_threshold_bottles),
+      price_per_case: String(product.price_per_case ?? 0),
+      price_per_bottle: String(product.price_per_bottle ?? 0),
     });
     setModalOpen(true);
   }
@@ -143,6 +149,8 @@ export default function ProductManagementScreen() {
         bottle_size,
         units_per_case: parseInt(form.units_per_case, 10),
         reorder_threshold_bottles: parseInt(form.reorder_threshold_bottles, 10),
+        price_per_case: parseFloat(form.price_per_case) || 0,
+        price_per_bottle: parseFloat(form.price_per_bottle) || 0,
       },
     };
   }
@@ -275,6 +283,11 @@ export default function ProductManagementScreen() {
               <Text style={styles.stock}>
                 In stock: {describeStock(item.total_stock_bottles, item.units_per_case)}
               </Text>
+              {(item.price_per_case || item.price_per_bottle) ? (
+                <Text style={[styles.meta, { color: '#16A34A', fontWeight: '600' }]}>
+                  Price: ₱{(item.price_per_case ?? 0).toFixed(2)}/case · ₱{(item.price_per_bottle ?? 0).toFixed(2)}/btl
+                </Text>
+              ) : null}
               <Text style={styles.meta}>
                 Reorder level: {formatStock(item.reorder_threshold_bottles, item.units_per_case)}
               </Text>
@@ -337,6 +350,22 @@ export default function ProductManagementScreen() {
               keyboardType="number-pad"
               hint={thresholdHint || 'You are alerted when stock falls to this level or below.'}
             />
+            <Field
+              label="Selling Price per Case (₱)"
+              value={form.price_per_case}
+              onChangeText={(v) => setField('price_per_case', v.replace(/[^0-9.]/g, ''))}
+              keyboardType="decimal-pad"
+              placeholder="e.g. 480.00"
+              hint="Default wholesale price per case (used for cash calculations)"
+            />
+            <Field
+              label="Selling Price per Loose Bottle (₱)"
+              value={form.price_per_bottle}
+              onChangeText={(v) => setField('price_per_bottle', v.replace(/[^0-9.]/g, ''))}
+              keyboardType="decimal-pad"
+              placeholder="e.g. 20.00"
+              hint="Default retail price per loose bottle"
+            />
 
             {!editing && (
               <Text style={styles.note}>
@@ -364,7 +393,7 @@ function Field(props: {
   value: string;
   onChangeText: (v: string) => void;
   placeholder?: string;
-  keyboardType?: 'default' | 'number-pad';
+  keyboardType?: 'default' | 'number-pad' | 'decimal-pad';
   hint?: string;
 }) {
   return (

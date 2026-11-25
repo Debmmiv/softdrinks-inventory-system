@@ -49,6 +49,8 @@ async function createTables(db: SQLite.SQLiteDatabase): Promise<void> {
       units_per_case            INTEGER NOT NULL CHECK (units_per_case >= 1),
       reorder_threshold_bottles INTEGER NOT NULL DEFAULT 0 CHECK (reorder_threshold_bottles >= 0),
       local_stock_bottles       INTEGER NOT NULL DEFAULT 0,
+      price_per_case            REAL DEFAULT 0,
+      price_per_bottle          REAL DEFAULT 0,
       is_active                 INTEGER NOT NULL DEFAULT 1,
       updated_at                TEXT NOT NULL
     );
@@ -67,6 +69,15 @@ async function createTables(db: SQLite.SQLiteDatabase): Promise<void> {
       reason                 TEXT CHECK (reason IN ('breakage','damage','loss','count_correction') OR reason IS NULL),
       remarks                TEXT,
       reference_tag          TEXT,
+      release_sub_type       TEXT CHECK (release_sub_type IN ('DIRECT_SALE', 'DELIVERY_DISPATCH') OR release_sub_type IS NULL),
+      expected_amount        REAL,
+      actual_cash            REAL,
+      cash_variance          REAL,
+      remittance_status      TEXT CHECK (remittance_status IN ('SETTLED', 'PENDING', 'SHORTAGE', 'OVERAGE') OR remittance_status IS NULL),
+      returned_cases         INTEGER,
+      returned_loose_bottles INTEGER,
+      remitted_at            TEXT,
+      remittance_notes       TEXT,
       created_at             TEXT NOT NULL,
       FOREIGN KEY (product_id) REFERENCES products(id)
     );
@@ -83,4 +94,36 @@ async function createTables(db: SQLite.SQLiteDatabase): Promise<void> {
       FOREIGN KEY (transaction_uuid) REFERENCES transactions(uuid)
     );
   `);
+
+  // Non-destructive migrations for existing SQLite databases
+  try {
+    await db.execAsync(`ALTER TABLE products ADD COLUMN price_per_case REAL DEFAULT 0;`);
+  } catch {
+    // Column already exists
+  }
+  try {
+    await db.execAsync(`ALTER TABLE products ADD COLUMN price_per_bottle REAL DEFAULT 0;`);
+  } catch {
+    // Column already exists
+  }
+
+  // Transactions migrations
+  const txCols = [
+    'release_sub_type TEXT',
+    'expected_amount REAL',
+    'actual_cash REAL',
+    'cash_variance REAL',
+    'remittance_status TEXT',
+    'returned_cases INTEGER',
+    'returned_loose_bottles INTEGER',
+    'remitted_at TEXT',
+    'remittance_notes TEXT',
+  ];
+  for (const col of txCols) {
+    try {
+      await db.execAsync(`ALTER TABLE transactions ADD COLUMN ${col};`);
+    } catch {
+      // Column already exists
+    }
+  }
 }

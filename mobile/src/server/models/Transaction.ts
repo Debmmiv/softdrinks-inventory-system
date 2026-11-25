@@ -27,6 +27,17 @@ export interface ITransaction extends Document {
   synced_by?: mongoose.Types.ObjectId | null;
   /** Server clock at the moment the record was accepted (created_at is device-supplied). */
   synced_at?: Date | null;
+  /** Cash collection tracking for sales and deliveries */
+  release_sub_type?: 'DIRECT_SALE' | 'DELIVERY_DISPATCH' | null;
+  expected_amount?: number | null;
+  actual_cash?: number | null;
+  cash_variance?: number | null;
+  remittance_status?: 'SETTLED' | 'PENDING' | 'SHORTAGE' | 'OVERAGE' | null;
+  returned_cases?: number | null;
+  returned_loose_bottles?: number | null;
+  remitted_at?: Date | null;
+  remitted_by?: mongoose.Types.ObjectId | null;
+  remittance_notes?: string | null;
   created_at: Date;
 }
 
@@ -106,6 +117,24 @@ const TransactionSchema = new Schema<ITransaction>(
     stock_after_sync: { type: Number, default: null },
     synced_by: { type: Schema.Types.ObjectId, ref: 'User', default: null },
     synced_at: { type: Date, default: null },
+    release_sub_type: {
+      type: String,
+      enum: ['DIRECT_SALE', 'DELIVERY_DISPATCH', null],
+      default: null,
+    },
+    expected_amount: { type: Number, default: null },
+    actual_cash: { type: Number, default: null },
+    cash_variance: { type: Number, default: null },
+    remittance_status: {
+      type: String,
+      enum: ['SETTLED', 'PENDING', 'SHORTAGE', 'OVERAGE', null],
+      default: null,
+    },
+    returned_cases: { type: Number, default: null },
+    returned_loose_bottles: { type: Number, default: null },
+    remitted_at: { type: Date, default: null },
+    remitted_by: { type: Schema.Types.ObjectId, ref: 'User', default: null },
+    remittance_notes: { type: String, default: null },
     created_at: {
       type: Date,
       required: true,

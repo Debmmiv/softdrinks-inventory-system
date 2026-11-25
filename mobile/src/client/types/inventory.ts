@@ -7,6 +7,8 @@ export interface Product {
   units_per_case: number;          // e.g. 24 — NEVER changes after first transaction (FR9)
   reorder_threshold_bottles: number; // Alert owner when stock falls at or below this
   local_stock_bottles: number;     // Current on-hand total (stored as raw bottles, not cases)
+  price_per_case?: number;         // Default selling price per case (e.g. 480.00)
+  price_per_bottle?: number;       // Default selling price per loose bottle (e.g. 20.00)
   is_active: boolean;              // Inactive products are hidden from transaction forms
   updated_at: string;              // ISO 8601 UTC — used for downstream sync comparison
 }

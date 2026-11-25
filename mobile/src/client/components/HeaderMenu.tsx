@@ -30,6 +30,7 @@ const STANDARD_MENU_ITEMS: MenuItem[] = [
 
 const OWNER_MENU_ITEMS: MenuItem[] = [
   { label: 'Demand Forecasting', path: '/(owner)/forecast', icon: 'trending-up-outline' },
+  { label: 'Delivery Remittance', path: '/(owner)/remittance', icon: 'cash-outline' },
   { label: 'Backup & Export', path: '/(owner)/backup', icon: 'cloud-download-outline' },
   { label: 'Reports & Deficits', path: '/(owner)/reports', icon: 'analytics-outline' },
   { label: 'Stock Discrepancies', path: '/(owner)/discrepancies', icon: 'warning-outline' },

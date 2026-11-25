@@ -22,6 +22,7 @@ export default function OwnerLayout() {
       }}
     >
       <Stack.Screen name="reports" options={{ title: 'Reports & Analytics' }} />
+      <Stack.Screen name="remittance" options={{ title: 'Delivery Remittance' }} />
       <Stack.Screen name="forecast" options={{ title: 'Demand Forecasting' }} />
       <Stack.Screen name="backup" options={{ title: 'Backup & Export' }} />
       <Stack.Screen name="discrepancies" options={{ title: 'Stock Discrepancies' }} />

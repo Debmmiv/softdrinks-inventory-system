@@ -62,6 +62,8 @@ export async function POST(req: Request): Promise<Response> {
       units_per_case,
       reorder_threshold_bottles = 0,
       initial_stock_bottles = 0,
+      price_per_case = 0,
+      price_per_bottle = 0,
     } = body;
 
     if (!brand_name || !product_name || !bottle_size || units_per_case === undefined) {
@@ -106,6 +108,8 @@ export async function POST(req: Request): Promise<Response> {
       units_per_case,
       reorder_threshold_bottles,
       total_stock_bottles: initial_stock_bottles,
+      price_per_case: Math.max(0, parseFloat(price_per_case) || 0),
+      price_per_bottle: Math.max(0, parseFloat(price_per_bottle) || 0),
       is_active: true,
       updated_at: new Date(),
     });

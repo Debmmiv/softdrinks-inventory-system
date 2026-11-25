@@ -87,6 +87,20 @@ Correct each product's stock with a Count Correction after a physical count.
 - **Immediate Auto-Sync on Transactions**:
   - Updated `release.tsx`, `delivery.tsx`, and `adjustment.tsx` to immediately trigger background cloud sync (`syncNow()`) when online, preventing transactions from sitting in local queue when internet is active.
 
+## 8. Cash Reconciliation & Route Delivery Remittance
+- **Product Pricing Fields (`price_per_case`, `price_per_bottle`)**:
+  - Added to MongoDB Product schema, SQLite products table (with safe auto-migrations), and Product Management form.
+- **Dual-Workflow Release Screen (`(tabs)/release.tsx`)**:
+  - **Counter Sale (Paid)**: Automatically calculates expected cash based on cases/loose bottles sold, accepts actual cash remitted, and shows live status (Exact Match, Shortage ⚠, or Overage).
+  - **Route Dispatch**: Staff selects vehicle/driver (e.g. `Truck 1 - Driver Jun`) to dispatch cases destined for multiple store drops.
+- **Delivery Remittance Reconciliation Screen (`(owner)/remittance.tsx`)**:
+  - Lists pending dispatches awaiting driver return.
+  - Reconciles unsold cases returned to depot and automatically restores them into warehouse stock.
+  - Calculates expected cash based on actual units sold vs cash handed over.
+  - Flags driver shortages or overages with audit notes.
+- **Owner Cash Reports (`(owner)/reports.tsx` & `api/reports/summary+api.ts`)**:
+  - Added Cash Collection & Reconciliation card showing total expected sales, actual cash remitted, and net discrepancy.
+
 ## Bugs fixed
 1. **Stock overwrite on sync** (`syncEngine.ts`, `calculations.ts`, `transactionRepo.ts`)
    Pulling the catalog used to replace local stock with the server total, erasing the phone's own

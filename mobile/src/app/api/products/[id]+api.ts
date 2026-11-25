@@ -61,6 +61,12 @@ export async function PATCH(
     if (body.reorder_threshold_bottles !== undefined) {
       product.reorder_threshold_bottles = Math.max(0, parseInt(body.reorder_threshold_bottles) || 0);
     }
+    if (body.price_per_case !== undefined) {
+      product.price_per_case = Math.max(0, parseFloat(body.price_per_case) || 0);
+    }
+    if (body.price_per_bottle !== undefined) {
+      product.price_per_bottle = Math.max(0, parseFloat(body.price_per_bottle) || 0);
+    }
     if (typeof body.is_active === 'boolean') {
       product.is_active = body.is_active;
     }

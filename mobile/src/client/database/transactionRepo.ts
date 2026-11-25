@@ -55,6 +55,15 @@ export async function recordTransaction(
     reason: input.reason ?? null,
     remarks: input.remarks ?? null,
     reference_tag: input.reference_tag ?? null,
+    release_sub_type: input.release_sub_type ?? null,
+    expected_amount: input.expected_amount ?? null,
+    actual_cash: input.actual_cash ?? null,
+    cash_variance: input.cash_variance ?? null,
+    remittance_status: input.remittance_status ?? null,
+    returned_cases: input.returned_cases ?? null,
+    returned_loose_bottles: input.returned_loose_bottles ?? null,
+    remitted_at: null,
+    remittance_notes: input.remittance_notes ?? null,
     created_at,
   };
 
@@ -65,12 +74,19 @@ export async function recordTransaction(
       `INSERT INTO ${TABLES.TRANSACTIONS}
          (uuid, product_id, user_id, device_id, transaction_type,
           cases, loose_bottles, total_bottles_delta, resulting_stock_bottles,
-          reason, remarks, reference_tag, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          reason, remarks, reference_tag, release_sub_type, expected_amount,
+          actual_cash, cash_variance, remittance_status, returned_cases,
+          returned_loose_bottles, remitted_at, remittance_notes, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         tx.uuid, tx.product_id, tx.user_id, tx.device_id, tx.transaction_type,
         tx.cases, tx.loose_bottles, tx.total_bottles_delta, tx.resulting_stock_bottles,
-        tx.reason, tx.remarks, tx.reference_tag, tx.created_at,
+        tx.reason ?? null, tx.remarks ?? null, tx.reference_tag ?? null,
+        tx.release_sub_type ?? null, tx.expected_amount ?? null,
+        tx.actual_cash ?? null, tx.cash_variance ?? null,
+        tx.remittance_status ?? null, tx.returned_cases ?? null,
+        tx.returned_loose_bottles ?? null, tx.remitted_at ?? null,
+        tx.remittance_notes ?? null, tx.created_at,
       ]
     );
 
@@ -95,6 +111,105 @@ export async function getAllTransactions(): Promise<Transaction[]> {
   return db.getAllAsync<Transaction>(
     `SELECT * FROM ${TABLES.TRANSACTIONS} ORDER BY created_at DESC`
   );
+}
+
+/** Returns pending dispatches that have not been fully remitted yet. */
+export async function getPendingDispatches(): Promise<Transaction[]> {
+  const db = await getDatabase();
+  return db.getAllAsync<Transaction>(
+    `SELECT * FROM ${TABLES.TRANSACTIONS}
+     WHERE release_sub_type = 'DELIVERY_DISPATCH'
+       AND remittance_status = 'PENDING'
+     ORDER BY created_at DESC`
+  );
+}
+
+/**
+ * Settles a route delivery remittance:
+ * - Records returned cases/loose bottles
+ * - If unsold bottles returned, restores them to product local stock via an internal ADJUSTMENT / stock return
+ * - Records actual cash collected and calculates variance
+ * - Marks status as SETTLED, SHORTAGE, or OVERAGE
+ */
+export async function settleDispatchRemittance(params: {
+  dispatchUuid: string;
+  productId: string;
+  unitsPerCase: number;
+  currentStockBottles: number;
+  returnedCases: number;
+  returnedLooseBottles: number;
+  actualCash: number;
+  expectedAmount: number;
+  notes?: string;
+  userId: string;
+  deviceId: string;
+}): Promise<void> {
+  const db = await getDatabase();
+  const returnedBottles = toTotalBottles(params.returnedCases, params.returnedLooseBottles, params.unitsPerCase);
+  const variance = params.actualCash - params.expectedAmount;
+  const status = Math.abs(variance) < 0.01 ? 'SETTLED' : variance < 0 ? 'SHORTAGE' : 'OVERAGE';
+  const now = nowISO();
+
+  await db.withTransactionAsync(async () => {
+    // 1. Update dispatch transaction record
+    await db.runAsync(
+      `UPDATE ${TABLES.TRANSACTIONS}
+       SET actual_cash = ?,
+           cash_variance = ?,
+           remittance_status = ?,
+           returned_cases = ?,
+           returned_loose_bottles = ?,
+           remitted_at = ?,
+           remittance_notes = ?
+       WHERE uuid = ?`,
+      [
+        params.actualCash,
+        variance,
+        status,
+        params.returnedCases,
+        params.returnedLooseBottles,
+        now,
+        params.notes ?? null,
+        params.dispatchUuid,
+      ]
+    );
+
+    // 2. If unsold cases/bottles were returned to the warehouse, put them back into local stock
+    if (returnedBottles > 0) {
+      const newStock = params.currentStockBottles + returnedBottles;
+      await updateLocalStock(db, params.productId, newStock);
+
+      // Create an automatic stock return transaction in ledger
+      const returnUuid = Crypto.randomUUID();
+      await db.runAsync(
+        `INSERT INTO ${TABLES.TRANSACTIONS}
+           (uuid, product_id, user_id, device_id, transaction_type,
+            cases, loose_bottles, total_bottles_delta, resulting_stock_bottles,
+            reason, remarks, reference_tag, created_at)
+         VALUES (?, ?, ?, ?, 'ADJUSTMENT', ?, ?, ?, ?, 'count_correction', ?, ?, ?)`,
+        [
+          returnUuid,
+          params.productId,
+          params.userId,
+          params.deviceId,
+          params.returnedCases,
+          params.returnedLooseBottles,
+          returnedBottles,
+          newStock,
+          `Unsold bottles returned from route dispatch ${params.dispatchUuid.slice(0, 8)}`,
+          `RETURN-${params.dispatchUuid.slice(0, 8)}`,
+          now,
+        ]
+      );
+
+      // Queue return adjustment for sync
+      await db.runAsync(
+        `INSERT INTO ${TABLES.SYNC_QUEUE} (transaction_uuid, status, retry_count, queued_at)
+         VALUES (?, 'PENDING', 0, ?)`,
+        [returnUuid, now]
+      );
+    }
+  });
 }
 
 /** Filtered history for a single product. */

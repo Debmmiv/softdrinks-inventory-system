@@ -7,6 +7,8 @@ export interface IProduct extends Document {
   units_per_case: number;
   reorder_threshold_bottles: number;
   total_stock_bottles: number;
+  price_per_case?: number;
+  price_per_bottle?: number;
   is_active: boolean;
   updated_at: Date;
 }
@@ -44,6 +46,16 @@ const ProductSchema = new Schema<IProduct>(
       type: Number,
       required: true,
       default: 0,
+    },
+    price_per_case: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    price_per_bottle: {
+      type: Number,
+      default: 0,
+      min: 0,
     },
     is_active: {
       type: Boolean,
