@@ -265,6 +265,36 @@ export interface CashTotals {
   sales_count: number;
 }
 
+export interface RemittanceItem {
+  uuid: string;
+  product_id: string;
+  user_id: string;
+  cases: number;
+  loose_bottles: number;
+  reference_tag?: string;
+  expected_amount?: number;
+  created_at: string;
+}
+
+export async function fetchRemittancesApi(): Promise<{ dispatches: RemittanceItem[] }> {
+  const response = await apiClient.get<{ dispatches: RemittanceItem[] }>('/remittances');
+  return response.data;
+}
+
+export async function settleRemittanceApi(
+  uuid: string,
+  payload: {
+    returned_cases: number;
+    returned_loose_bottles: number;
+    actual_cash: number;
+    notes?: string;
+  }
+): Promise<{ message: string }> {
+  if (!uuid) throw new Error('Dispatch UUID is required to settle remittance.');
+  const response = await apiClient.patch<{ message: string }>(`/remittances/${encodeURIComponent(uuid)}`, payload);
+  return response.data;
+}
+
 export interface SummaryParams {
   start_date?: string;
   end_date?: string;

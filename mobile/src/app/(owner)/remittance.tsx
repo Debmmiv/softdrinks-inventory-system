@@ -20,6 +20,11 @@ import { useAuth } from '../../client/context/AuthContext';
 import { useSync } from '../../client/context/SyncContext';
 import { useInventory } from '../../client/context/InventoryContext';
 import {
+  fetchRemittancesApi,
+  settleRemittanceApi,
+  type RemittanceItem,
+} from '../../client/api/syncApi';
+import {
   getPendingDispatches,
   settleDispatchRemittance,
 } from '../../client/database/transactionRepo';
@@ -57,15 +62,28 @@ export default function RemittanceScreen() {
 
   const load = useCallback(async () => {
     try {
-      const items = await getPendingDispatches();
-      setDispatches(items);
+      if (isOnline) {
+        // Online: fetch authoritative pending dispatches from MongoDB cloud
+        const res = await fetchRemittancesApi();
+        setDispatches(res.dispatches as any);
+      } else {
+        // Offline: read local SQLite dispatches
+        const items = await getPendingDispatches();
+        setDispatches(items);
+      }
     } catch (err) {
-      console.warn('[RemittanceScreen] Failed loading dispatches:', err);
+      console.warn('[RemittanceScreen] Cloud fetch error, falling back to local SQLite:', err);
+      try {
+        const items = await getPendingDispatches();
+        setDispatches(items);
+      } catch (localErr) {
+        console.warn('[RemittanceScreen] Local fetch error:', localErr);
+      }
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [isOnline]);
 
   useFocusEffect(
     useCallback(() => {
@@ -99,25 +117,74 @@ export default function RemittanceScreen() {
   const soldCases = unitsPerCase > 0 ? Math.floor(soldBottles / unitsPerCase) : 0;
   const soldLoose = unitsPerCase > 0 ? soldBottles % unitsPerCase : 0;
 
-  const pricePerCase = activeProduct?.price_per_case || 0;
+  // Use custom price per case from dispatch if available (dispatch.expected_amount / dispatchedCases), else product price
+  const pricePerCase = (activeDispatch?.expected_amount && dispatchedCases > 0)
+    ? Math.round((activeDispatch.expected_amount / dispatchedCases) * 100) / 100
+    : (activeProduct?.price_per_case || 0);
+
   const pricePerBottle = activeProduct?.price_per_bottle || (pricePerCase > 0 && unitsPerCase ? pricePerCase / unitsPerCase : 0);
 
   const expectedSoldAmount = Math.round((soldCases * pricePerCase + soldLoose * pricePerBottle) * 100) / 100;
   const actualCash = parseFloat(actualCashInput) || 0;
   const variance = Math.round((actualCash - expectedSoldAmount) * 100) / 100;
 
+  // Handler when returned cases change: update returned input AND adjust actual cash suggestion automatically
+  function handleReturnedCasesChange(text: string) {
+    setReturnedCasesInput(text);
+    const retCases = parseInt(text, 10) || 0;
+    const retLoose = parseInt(returnedLooseInput, 10) || 0;
+    const retTotal = toTotalBottles(retCases, retLoose, unitsPerCase);
+    const newSoldBottles = Math.max(0, totalDispatchedBottles - retTotal);
+    const newSoldCases = unitsPerCase > 0 ? Math.floor(newSoldBottles / unitsPerCase) : 0;
+    const newSoldLoose = unitsPerCase > 0 ? newSoldBottles % unitsPerCase : 0;
+    const newExpected = Math.round((newSoldCases * pricePerCase + newSoldLoose * pricePerBottle) * 100) / 100;
+    setActualCashInput(newExpected > 0 ? String(newExpected) : '0');
+  }
+
+  function handleReturnedLooseChange(text: string) {
+    setReturnedLooseInput(text);
+    const retCases = parseInt(returnedCasesInput, 10) || 0;
+    const retLoose = parseInt(text, 10) || 0;
+    const retTotal = toTotalBottles(retCases, retLoose, unitsPerCase);
+    const newSoldBottles = Math.max(0, totalDispatchedBottles - retTotal);
+    const newSoldCases = unitsPerCase > 0 ? Math.floor(newSoldBottles / unitsPerCase) : 0;
+    const newSoldLoose = unitsPerCase > 0 ? newSoldBottles % unitsPerCase : 0;
+    const newExpected = Math.round((newSoldCases * pricePerCase + newSoldLoose * pricePerBottle) * 100) / 100;
+    setActualCashInput(newExpected > 0 ? String(newExpected) : '0');
+  }
+
   async function handleSettle() {
     if (!activeDispatch || !activeProduct) return;
 
+    const dispatchId = activeDispatch.uuid || (activeDispatch as any)._id || (activeDispatch as any).id;
+    if (!dispatchId) {
+      Alert.alert('Error', 'Missing dispatch identifier. Cannot settle remittance.');
+      return;
+    }
+
     if (returnedBottles > totalDispatchedBottles) {
-      Alert.alert('Invalid Return', 'Returned bottles cannot exceed total dispatched bottles.');
+      Alert.alert(
+        'Invalid Return',
+        `Returned bottles (${returnedBottles}) cannot exceed total dispatched bottles (${totalDispatchedBottles}).`
+      );
       return;
     }
 
     setSettling(true);
     try {
+      if (isOnline) {
+        // Settle directly in cloud MongoDB Atlas
+        await settleRemittanceApi(dispatchId, {
+          returned_cases: returnedCases,
+          returned_loose_bottles: returnedLoose,
+          actual_cash: actualCash,
+          notes: notesInput.trim() || undefined,
+        });
+      }
+
+      // Also record locally in SQLite
       await settleDispatchRemittance({
-        dispatchUuid: activeDispatch.uuid,
+        dispatchUuid: dispatchId,
         productId: activeProduct.id,
         unitsPerCase,
         currentStockBottles: activeProduct.local_stock_bottles,
@@ -142,7 +209,12 @@ export default function RemittanceScreen() {
       );
       load();
     } catch (err: any) {
-      Alert.alert('Error', err?.message || 'Failed to settle remittance.');
+      const serverMsg =
+        err?.response?.data?.error ||
+        err?.response?.data?.message ||
+        err?.message ||
+        'Failed to settle remittance.';
+      Alert.alert('Settlement Error', serverMsg);
     } finally {
       setSettling(false);
     }
@@ -273,7 +345,7 @@ export default function RemittanceScreen() {
                   style={styles.input}
                   keyboardType="number-pad"
                   value={returnedCasesInput}
-                  onChangeText={setReturnedCasesInput}
+                  onChangeText={handleReturnedCasesChange}
                 />
               </View>
               <View style={styles.inputGroup}>
@@ -282,7 +354,7 @@ export default function RemittanceScreen() {
                   style={styles.input}
                   keyboardType="number-pad"
                   value={returnedLooseInput}
-                  onChangeText={setReturnedLooseInput}
+                  onChangeText={handleReturnedLooseChange}
                 />
               </View>
             </View>
