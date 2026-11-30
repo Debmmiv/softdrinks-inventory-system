@@ -10,6 +10,7 @@ import {
   Platform,
   ActivityIndicator,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../client/context/AuthContext';
 
 /**
@@ -21,6 +22,8 @@ import { useAuth } from '../../client/context/AuthContext';
  * Credentials for Phase 1 testing:
  *   Owner  → username: owner  / password: owner123
  *   Staff  → username: staff  / password: staff123
+ *
+ * UI redesign: "fizz" theme. Same logic and text, new layout and styles.
  */
 export default function LoginScreen() {
   const { login } = useAuth();
@@ -49,38 +52,57 @@ export default function LoginScreen() {
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
+      {/* Decorative bubbles */}
+      <View style={styles.bubbleLg} />
+      <View style={styles.bubbleMd} />
+      <View style={styles.bubbleSm} />
+
       <View style={styles.card}>
+        {/* Logo badge */}
+        <View style={styles.logoWrap}>
+          <View style={styles.logo}>
+            <Ionicons name="cube" size={30} color="#FFFFFF" />
+          </View>
+        </View>
+
         {/* Header */}
         <Text style={styles.title}>Softdrinks Inventory</Text>
         <Text style={styles.subtitle}>Gusa Wholesale Depot</Text>
 
         {/* Form */}
-        <TextInput
-          style={styles.input}
-          placeholder="Username"
-          placeholderTextColor="#94A3B8"
-          autoCapitalize="none"
-          autoCorrect={false}
-          value={username}
-          onChangeText={setUsername}
-          editable={!loading}
-        />
-        <TextInput
-          style={styles.input}
-          placeholder="Password"
-          placeholderTextColor="#94A3B8"
-          secureTextEntry
-          value={password}
-          onChangeText={setPassword}
-          editable={!loading}
-          onSubmitEditing={handleLogin}
-          returnKeyType="done"
-        />
+        <View style={styles.inputWrap}>
+          <Ionicons name="person-outline" size={20} color="#2563EB" />
+          <TextInput
+            style={styles.input}
+            placeholder="Username"
+            placeholderTextColor="#94A3B8"
+            autoCapitalize="none"
+            autoCorrect={false}
+            value={username}
+            onChangeText={setUsername}
+            editable={!loading}
+          />
+        </View>
+        <View style={styles.inputWrap}>
+          <Ionicons name="lock-closed-outline" size={20} color="#2563EB" />
+          <TextInput
+            style={styles.input}
+            placeholder="Password"
+            placeholderTextColor="#94A3B8"
+            secureTextEntry
+            value={password}
+            onChangeText={setPassword}
+            editable={!loading}
+            onSubmitEditing={handleLogin}
+            returnKeyType="done"
+          />
+        </View>
 
         <TouchableOpacity
           style={[styles.button, loading && styles.buttonDisabled]}
           onPress={handleLogin}
           disabled={loading}
+          activeOpacity={0.85}
         >
           {loading ? (
             <ActivityIndicator color="#fff" />
@@ -100,26 +122,57 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#E6F4FE',
+    backgroundColor: '#0B2A5B',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 24,
+    overflow: 'hidden',
   },
+
+  // ── Decorative bubbles ────────────────────────────────
+  bubbleLg: {
+    position: 'absolute', right: -70, top: -60, width: 260, height: 260, borderRadius: 130,
+    backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.14)',
+  },
+  bubbleMd: {
+    position: 'absolute', left: -50, bottom: 90, width: 160, height: 160, borderRadius: 80,
+    backgroundColor: 'rgba(96,165,250,0.1)', borderWidth: 1.5, borderColor: 'rgba(147,197,253,0.28)',
+  },
+  bubbleSm: {
+    position: 'absolute', right: 50, bottom: 70, width: 36, height: 36, borderRadius: 18,
+    backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.22)',
+  },
+
+  // ── Card ──────────────────────────────────────────────
   card: {
     width: '100%',
     backgroundColor: '#fff',
-    borderRadius: 16,
-    padding: 28,
+    borderRadius: 28,
+    paddingHorizontal: 26,
+    paddingTop: 52,
+    paddingBottom: 26,
     shadowColor: '#000',
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    elevation: 4,
+    shadowOpacity: 0.25,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 12 },
+    elevation: 10,
+  },
+  logoWrap: {
+    position: 'absolute', top: -34, left: 0, right: 0, alignItems: 'center',
+  },
+  logo: {
+    width: 68, height: 68, borderRadius: 34, backgroundColor: '#2563EB',
+    alignItems: 'center', justifyContent: 'center',
+    borderWidth: 5, borderColor: '#0B2A5B',
+    shadowColor: '#2563EB', shadowOpacity: 0.4, shadowRadius: 10,
+    shadowOffset: { width: 0, height: 5 }, elevation: 6,
   },
   title: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: '#0F172A',
+    fontSize: 24,
+    fontWeight: '800',
+    color: '#0B2A5B',
     textAlign: 'center',
+    letterSpacing: -0.4,
     marginBottom: 4,
   },
   subtitle: {
@@ -128,22 +181,38 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: 28,
   },
-  input: {
-    borderWidth: 1,
+
+  // ── Inputs ────────────────────────────────────────────
+  inputWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderWidth: 1.5,
     borderColor: '#E2E8F0',
-    borderRadius: 10,
-    padding: 14,
-    fontSize: 15,
-    color: '#0F172A',
+    borderRadius: 16,
+    paddingHorizontal: 16,
     backgroundColor: '#F8FAFC',
     marginBottom: 14,
   },
+  input: {
+    flex: 1,
+    paddingVertical: 15,
+    fontSize: 15,
+    color: '#0F172A',
+  },
+
+  // ── Button ────────────────────────────────────────────
   button: {
     backgroundColor: '#2563EB',
-    borderRadius: 10,
-    padding: 16,
+    borderRadius: 28,
+    paddingVertical: 17,
     alignItems: 'center',
-    marginTop: 6,
+    marginTop: 8,
+    shadowColor: '#2563EB',
+    shadowOpacity: 0.35,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 5,
   },
   buttonDisabled: {
     opacity: 0.6,
@@ -151,7 +220,7 @@ const styles = StyleSheet.create({
   buttonText: {
     color: '#fff',
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   note: {
     fontSize: 11,
