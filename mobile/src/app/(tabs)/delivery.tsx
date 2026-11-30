@@ -3,6 +3,7 @@ import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
   TextInput, Alert, ActivityIndicator,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../client/context/AuthContext';
 import { useInventory } from '../../client/context/InventoryContext';
 import { useSync } from '../../client/context/SyncContext';
@@ -16,6 +17,8 @@ import { toTotalBottles, formatStock, isValidQuantity } from '../../client/utils
  * Staff enter cases + loose bottles received from a supplier.
  * Total bottles are calculated automatically, stock is incremented in SQLite,
  * and the transaction is queued as PENDING for later sync to MongoDB.
+ *
+ * UI redesign: "fizz" theme. Same logic and text, new layout and styles.
  */
 export default function DeliveryScreen() {
   const { user, deviceId } = useAuth();
@@ -90,111 +93,193 @@ export default function DeliveryScreen() {
   }
 
   return (
-    <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
-      <Text style={styles.sectionLabel}>SELECT PRODUCT</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipRow}>
-        {products.map((p) => (
-          <TouchableOpacity
-            key={p.id}
-            style={[styles.chip, selectedProductId === p.id && styles.chipSelected]}
-            onPress={() => setSelectedProductId(p.id)}
-          >
-            <Text style={[styles.chipText, selectedProductId === p.id && styles.chipTextSelected]}>
-              {p.brand_name} {p.product_name} · {p.bottle_size}
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+    >
+      {/* ── Product picker ── */}
+      <View style={styles.card}>
+        <SectionLabel text="SELECT PRODUCT" icon="pricetag-outline" />
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipRow}>
+          {products.map((p) => (
+            <TouchableOpacity
+              key={p.id}
+              style={[styles.chip, selectedProductId === p.id && styles.chipSelected]}
+              onPress={() => setSelectedProductId(p.id)}
+              activeOpacity={0.8}
+            >
+              <Text style={[styles.chipText, selectedProductId === p.id && styles.chipTextSelected]}>
+                {p.brand_name} {p.product_name} · {p.bottle_size}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+
+        {selectedProduct && (
+          <View style={styles.stockInfo}>
+            <Ionicons name="cube-outline" size={16} color="#1D4ED8" />
+            <Text style={styles.stockInfoText}>
+              Current stock: {formatStock(selectedProduct.local_stock_bottles, selectedProduct.units_per_case)}
             </Text>
-          </TouchableOpacity>
-        ))}
-      </ScrollView>
-
-      {selectedProduct && (
-        <View style={styles.stockInfo}>
-          <Text style={styles.stockInfoText}>
-            Current stock: {formatStock(selectedProduct.local_stock_bottles, selectedProduct.units_per_case)}
-          </Text>
-        </View>
-      )}
-
-      <Text style={styles.sectionLabel}>QUANTITY RECEIVED</Text>
-      <View style={styles.inputRow}>
-        <View style={styles.inputGroup}>
-          <Text style={styles.inputLabel}>Cases</Text>
-          <TextInput
-            style={styles.input}
-            keyboardType="number-pad"
-            placeholder="0"
-            value={cases}
-            onChangeText={setCases}
-          />
-        </View>
-        <View style={styles.inputGroup}>
-          <Text style={styles.inputLabel}>Loose Bottles</Text>
-          <TextInput
-            style={styles.input}
-            keyboardType="number-pad"
-            placeholder="0"
-            value={looseBottles}
-            onChangeText={setLooseBottles}
-          />
-        </View>
+          </View>
+        )}
       </View>
 
-      {selectedProduct && totalBottles > 0 && (
-        <Text style={styles.totalCalc}>
-          = {totalBottles} bottles total ({formatStock(totalBottles, selectedProduct.units_per_case)})
-        </Text>
-      )}
+      {/* ── Quantity ── */}
+      <View style={styles.card}>
+        <SectionLabel text="QUANTITY RECEIVED" icon="layers-outline" />
+        <View style={styles.inputRow}>
+          <View style={styles.inputGroup}>
+            <Text style={styles.inputLabel}>Cases</Text>
+            <TextInput
+              style={styles.qtyInput}
+              keyboardType="number-pad"
+              placeholder="0"
+              placeholderTextColor="#CBD5E1"
+              value={cases}
+              onChangeText={setCases}
+            />
+          </View>
+          <View style={styles.inputGroup}>
+            <Text style={styles.inputLabel}>Loose Bottles</Text>
+            <TextInput
+              style={styles.qtyInput}
+              keyboardType="number-pad"
+              placeholder="0"
+              placeholderTextColor="#CBD5E1"
+              value={looseBottles}
+              onChangeText={setLooseBottles}
+            />
+          </View>
+        </View>
 
-      <Text style={styles.sectionLabel}>SUPPLIER REFERENCE (optional)</Text>
-      <TextInput
-        style={styles.input}
-        placeholder="DR #, Waybill # or Supplier name"
-        value={referenceTag}
-        onChangeText={setReferenceTag}
-      />
+        {selectedProduct && totalBottles > 0 && (
+          <View style={styles.totalPill}>
+            <Ionicons name="checkmark-circle" size={18} color="#16A34A" />
+            <Text style={styles.totalCalc}>
+              = {totalBottles} bottles total ({formatStock(totalBottles, selectedProduct.units_per_case)})
+            </Text>
+          </View>
+        )}
+      </View>
+
+      {/* ── Supplier reference ── */}
+      <View style={styles.card}>
+        <SectionLabel text="SUPPLIER REFERENCE (optional)" icon="document-text-outline" />
+        <TextInput
+          style={styles.input}
+          placeholder="DR #, Waybill # or Supplier name"
+          placeholderTextColor="#94A3B8"
+          value={referenceTag}
+          onChangeText={setReferenceTag}
+        />
+      </View>
 
       <TouchableOpacity
         style={[styles.button, submitting && styles.buttonDisabled]}
         onPress={handleSubmit}
         disabled={submitting}
+        activeOpacity={0.85}
       >
         {submitting ? (
           <ActivityIndicator color="#fff" />
         ) : (
-          <Text style={styles.buttonText}>Record Delivery</Text>
+          <>
+            <Text style={styles.buttonText}>Record Delivery</Text>
+          </>
         )}
       </TouchableOpacity>
     </ScrollView>
   );
 }
 
+function SectionLabel({ text, icon }: { text: string; icon: keyof typeof Ionicons.glyphMap }) {
+  return (
+    <View style={styles.sectionHeader}>
+      <View style={styles.sectionIconWrap}>
+        <Ionicons name={icon} size={15} color="#2563EB" />
+      </View>
+      <Text style={styles.sectionLabel}>{text}</Text>
+    </View>
+  );
+}
+
+const softShadow = {
+  shadowColor: '#0F172A',
+  shadowOpacity: 0.07,
+  shadowRadius: 8,
+  shadowOffset: { width: 0, height: 3 },
+  elevation: 2,
+} as const;
+
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC', padding: 16 },
-  sectionLabel: { fontSize: 11, fontWeight: '700', color: '#64748B', letterSpacing: 1, marginTop: 20, marginBottom: 8 },
-  chipRow: { flexDirection: 'row', marginBottom: 4 },
+  container: { flex: 1, backgroundColor: '#F1F5F9' },
+  content: { padding: 16, paddingBottom: 40 },
+
+  // ── Cards & section headers ───────────────────────────
+  card: {
+    backgroundColor: '#FFFFFF', borderRadius: 20, padding: 16, marginBottom: 14,
+    borderTopWidth: 3, borderTopColor: '#2563EB',
+    ...softShadow,
+  },
+  sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 },
+  sectionIconWrap: {
+    width: 26, height: 26, borderRadius: 8, backgroundColor: '#EFF6FF',
+    alignItems: 'center', justifyContent: 'center',
+  },
+  sectionLabel: { fontSize: 12, fontWeight: '700', color: '#334155', letterSpacing: 0.6 },
+
+  // ── Product chips ─────────────────────────────────────
+  chipRow: { flexDirection: 'row' },
   chip: {
-    borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 20,
-    paddingHorizontal: 14, paddingVertical: 8, marginRight: 8, backgroundColor: '#fff',
+    borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 22,
+    paddingHorizontal: 16, paddingVertical: 10, marginRight: 8, backgroundColor: '#F8FAFC',
   },
-  chipSelected: { backgroundColor: '#2563EB', borderColor: '#2563EB' },
+  chipSelected: {
+    backgroundColor: '#0B2A5B', borderColor: '#0B2A5B',
+    shadowColor: '#0B2A5B', shadowOpacity: 0.3, shadowRadius: 6,
+    shadowOffset: { width: 0, height: 3 }, elevation: 3,
+  },
   chipText: { fontSize: 13, color: '#334155' },
-  chipTextSelected: { color: '#fff', fontWeight: '600' },
+  chipTextSelected: { color: '#fff', fontWeight: '700' },
   stockInfo: {
-    backgroundColor: '#EFF6FF', borderRadius: 8, padding: 10, marginTop: 8,
+    flexDirection: 'row', alignItems: 'center', gap: 8,
+    backgroundColor: '#EFF6FF', borderLeftWidth: 4, borderLeftColor: '#2563EB',
+    borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, marginTop: 14,
   },
-  stockInfoText: { color: '#1D4ED8', fontSize: 13 },
+  stockInfoText: { color: '#1D4ED8', fontSize: 13, fontWeight: '600' },
+
+  // ── Quantity inputs ───────────────────────────────────
   inputRow: { flexDirection: 'row', gap: 12 },
   inputGroup: { flex: 1 },
-  inputLabel: { fontSize: 12, color: '#64748B', marginBottom: 4 },
-  input: {
-    borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 10,
-    padding: 14, fontSize: 16, backgroundColor: '#fff', color: '#0F172A',
-    marginBottom: 4,
+  inputLabel: { fontSize: 12, color: '#64748B', fontWeight: '600', marginBottom: 6 },
+  qtyInput: {
+    borderWidth: 1.5, borderColor: '#E2E8F0', borderRadius: 14,
+    paddingVertical: 14, fontSize: 26, fontWeight: '800', textAlign: 'center',
+    backgroundColor: '#F8FAFC', color: '#0B2A5B',
   },
-  totalCalc: { color: '#16A34A', fontWeight: '600', fontSize: 14, marginTop: 6, marginBottom: 4 },
+  totalPill: {
+    flexDirection: 'row', alignItems: 'center', gap: 8,
+    backgroundColor: '#DCFCE7', borderRadius: 12,
+    paddingHorizontal: 12, paddingVertical: 10, marginTop: 14,
+  },
+  totalCalc: { color: '#15803D', fontWeight: '700', fontSize: 14, flex: 1 },
+
+  // ── Reference input ───────────────────────────────────
+  input: {
+    borderWidth: 1.5, borderColor: '#E2E8F0', borderRadius: 14,
+    paddingHorizontal: 14, paddingVertical: 14, fontSize: 15,
+    backgroundColor: '#F8FAFC', color: '#0F172A',
+  },
+
+  // ── Submit button ─────────────────────────────────────
   button: {
-    backgroundColor: '#2563EB', borderRadius: 10, padding: 16,
-    alignItems: 'center', marginTop: 24, marginBottom: 40,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10,
+    backgroundColor: '#2563EB', borderRadius: 28, paddingVertical: 17, marginTop: 6,
+    shadowColor: '#2563EB', shadowOpacity: 0.35, shadowRadius: 12,
+    shadowOffset: { width: 0, height: 6 }, elevation: 5,
   },
   buttonDisabled: { opacity: 0.6 },
-  buttonText: { color: '#fff', fontSize: 16, fontWeight: '600' },
+  buttonText: { color: '#fff', fontSize: 16, fontWeight: '700' },
 });

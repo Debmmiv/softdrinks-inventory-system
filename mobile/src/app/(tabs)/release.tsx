@@ -19,6 +19,8 @@ type ReleaseMode = 'DIRECT_SALE' | 'DELIVERY_DISPATCH';
  * 1. Direct Sale: On-the-spot cash collection with expected total and shortage/overage calculation.
  * 2. Delivery Dispatch: Releasing cases to a route vehicle/driver to be sold across multiple stores,
  *    with remittance reconciled when the driver returns.
+ *
+ * UI redesign: "fizz" theme. Same logic and text, new layout and styles.
  */
 export default function ReleaseScreen() {
   const { user, deviceId } = useAuth();
@@ -135,17 +137,22 @@ export default function ReleaseScreen() {
   }
 
   return (
-    <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+    >
       {/* Workflow Mode Switcher */}
       <View style={styles.modeTabs}>
         <TouchableOpacity
           style={[styles.modeTab, mode === 'DIRECT_SALE' && styles.modeTabActive]}
           onPress={() => setMode('DIRECT_SALE')}
+          activeOpacity={0.85}
         >
           <Ionicons
             name="cash-outline"
             size={18}
-            color={mode === 'DIRECT_SALE' ? '#16A34A' : '#64748B'}
+            color={mode === 'DIRECT_SALE' ? '#FFFFFF' : '#64748B'}
           />
           <Text style={[styles.modeTabText, mode === 'DIRECT_SALE' && styles.modeTabTextActive]}>
             Counter Sale (Paid)
@@ -155,11 +162,12 @@ export default function ReleaseScreen() {
         <TouchableOpacity
           style={[styles.modeTab, mode === 'DELIVERY_DISPATCH' && styles.modeTabActive]}
           onPress={() => setMode('DELIVERY_DISPATCH')}
+          activeOpacity={0.85}
         >
           <Ionicons
             name="car-outline"
             size={18}
-            color={mode === 'DELIVERY_DISPATCH' ? '#16A34A' : '#64748B'}
+            color={mode === 'DELIVERY_DISPATCH' ? '#FFFFFF' : '#64748B'}
           />
           <Text style={[styles.modeTabText, mode === 'DELIVERY_DISPATCH' && styles.modeTabTextActive]}>
             Route Dispatch
@@ -167,71 +175,88 @@ export default function ReleaseScreen() {
         </TouchableOpacity>
       </View>
 
-      <Text style={styles.sectionLabel}>SELECT PRODUCT</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipRow}>
-        {products.map((p) => (
-          <TouchableOpacity
-            key={p.id}
-            style={[styles.chip, selectedProductId === p.id && styles.chipSelected]}
-            onPress={() => {
-              setSelectedProductId(p.id);
-              setCustomPricePerCase(p.price_per_case ? String(p.price_per_case) : '');
-            }}
-          >
-            <Text style={[styles.chipText, selectedProductId === p.id && styles.chipTextSelected]}>
-              {p.brand_name} {p.product_name} · {p.bottle_size}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </ScrollView>
+      {/* ── Product picker ── */}
+      <View style={styles.card}>
+        <SectionLabel text="SELECT PRODUCT" icon="pricetag-outline" />
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipRow}>
+          {products.map((p) => (
+            <TouchableOpacity
+              key={p.id}
+              style={[styles.chip, selectedProductId === p.id && styles.chipSelected]}
+              onPress={() => {
+                setSelectedProductId(p.id);
+                setCustomPricePerCase(p.price_per_case ? String(p.price_per_case) : '');
+              }}
+              activeOpacity={0.8}
+            >
+              <Text style={[styles.chipText, selectedProductId === p.id && styles.chipTextSelected]}>
+                {p.brand_name} {p.product_name} · {p.bottle_size}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
 
-      {selectedProduct && (
-        <View style={styles.stockInfo}>
-          <Text style={styles.stockInfoText}>
-            Available Stock: {formatStock(selectedProduct.local_stock_bottles, selectedProduct.units_per_case)}
-          </Text>
-          {(activePricePerCase > 0 || activePricePerBottle > 0) && (
-            <Text style={styles.stockPriceText}>
-              Price: ₱{activePricePerCase.toFixed(2)}/case · ₱{activePricePerBottle.toFixed(2)}/btl
-            </Text>
-          )}
-        </View>
-      )}
-
-      <Text style={styles.sectionLabel}>QUANTITY TO RELEASE</Text>
-      <View style={styles.inputRow}>
-        <View style={styles.inputGroup}>
-          <Text style={styles.inputLabel}>Cases</Text>
-          <TextInput
-            style={styles.input}
-            keyboardType="number-pad"
-            placeholder="0"
-            value={cases}
-            onChangeText={setCases}
-          />
-        </View>
-        <View style={styles.inputGroup}>
-          <Text style={styles.inputLabel}>Loose Bottles</Text>
-          <TextInput
-            style={styles.input}
-            keyboardType="number-pad"
-            placeholder="0"
-            value={looseBottles}
-            onChangeText={setLooseBottles}
-          />
-        </View>
+        {selectedProduct && (
+          <View style={styles.stockInfo}>
+            <Ionicons name="cube-outline" size={18} color="#1D4ED8" />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.stockInfoText}>
+                Available Stock: {formatStock(selectedProduct.local_stock_bottles, selectedProduct.units_per_case)}
+              </Text>
+              {(activePricePerCase > 0 || activePricePerBottle > 0) && (
+                <Text style={styles.stockPriceText}>
+                  Price: ₱{activePricePerCase.toFixed(2)}/case · ₱{activePricePerBottle.toFixed(2)}/btl
+                </Text>
+              )}
+            </View>
+          </View>
+        )}
       </View>
 
-      {selectedProduct && requestedBottles > 0 && (
-        <Text style={[styles.totalCalc, isInsufficient && styles.totalCalcError]}>
-          = {requestedBottles} bottles ({formatStock(requestedBottles, selectedProduct.units_per_case)})
-          {isInsufficient ? ' — EXCEEDS AVAILABLE STOCK ⛔' : ' ✓'}
-        </Text>
-      )}
+      {/* ── Quantity ── */}
+      <View style={styles.card}>
+        <SectionLabel text="QUANTITY TO RELEASE" icon="layers-outline" />
+        <View style={styles.inputRow}>
+          <View style={styles.inputGroup}>
+            <Text style={styles.inputLabel}>Cases</Text>
+            <TextInput
+              style={styles.qtyInput}
+              keyboardType="number-pad"
+              placeholder="0"
+              placeholderTextColor="#CBD5E1"
+              value={cases}
+              onChangeText={setCases}
+            />
+          </View>
+          <View style={styles.inputGroup}>
+            <Text style={styles.inputLabel}>Loose Bottles</Text>
+            <TextInput
+              style={styles.qtyInput}
+              keyboardType="number-pad"
+              placeholder="0"
+              placeholderTextColor="#CBD5E1"
+              value={looseBottles}
+              onChangeText={setLooseBottles}
+            />
+          </View>
+        </View>
+
+        {selectedProduct && requestedBottles > 0 && (
+          <View style={[styles.totalPill, isInsufficient && styles.totalPillError]}>
+            <Text style={[styles.totalCalc, isInsufficient && styles.totalCalcError]}>
+              = {requestedBottles} bottles ({formatStock(requestedBottles, selectedProduct.units_per_case)})
+              {isInsufficient ? ' — EXCEEDS AVAILABLE STOCK ⛔' : ' ✓'}
+            </Text>
+          </View>
+        )}
+      </View>
 
       {/* Cash Calculation Card — always shown when product is selected */}
       {selectedProduct && (
         <View style={styles.cashCard}>
+          <View style={styles.bubbleLg} />
+          <View style={styles.bubbleSm} />
+
           <View style={styles.cashHeader}>
             <View>
               <Text style={styles.cashTitle}>
@@ -254,11 +279,12 @@ export default function ReleaseScreen() {
 
           <View style={[styles.inputRow, { marginTop: 6 }]}>
             <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Price per Case (₱)</Text>
+              <Text style={styles.cashInputLabel}>Price per Case (₱)</Text>
               <TextInput
-                style={[styles.input, { backgroundColor: '#fff' }]}
+                style={styles.cashInput}
                 keyboardType="decimal-pad"
                 placeholder={defaultPricePerCase > 0 ? defaultPricePerCase.toFixed(2) : '0.00'}
+                placeholderTextColor="#94A3B8"
                 value={customPricePerCase}
                 onChangeText={setCustomPricePerCase}
               />
@@ -266,11 +292,12 @@ export default function ReleaseScreen() {
 
             {mode === 'DIRECT_SALE' && (
               <View style={styles.inputGroup}>
-                <Text style={styles.inputLabel}>Actual Cash Received (₱)</Text>
+                <Text style={styles.cashInputLabel}>Actual Cash Received (₱)</Text>
                 <TextInput
-                  style={[styles.input, { backgroundColor: '#fff', fontWeight: '700' }]}
+                  style={[styles.cashInput, styles.cashInputBold]}
                   keyboardType="decimal-pad"
                   placeholder={expectedAmount > 0 ? expectedAmount.toFixed(2) : '0.00'}
+                  placeholderTextColor="#94A3B8"
                   value={actualCashInput}
                   onChangeText={setActualCashInput}
                 />
@@ -313,20 +340,26 @@ export default function ReleaseScreen() {
         </View>
       )}
 
-      <Text style={styles.sectionLabel}>
-        {mode === 'DIRECT_SALE' ? 'CUSTOMER / RECEIPT # (optional)' : 'VEHICLE / DRIVER NAME *'}
-      </Text>
-      <TextInput
-        style={styles.input}
-        placeholder={mode === 'DIRECT_SALE' ? 'e.g. Aling Nena Store or Receipt #104' : 'e.g. Truck 1 - Driver Jun'}
-        value={referenceTag}
-        onChangeText={setReferenceTag}
-      />
+      {/* ── Reference ── */}
+      <View style={styles.card}>
+        <SectionLabel
+          text={mode === 'DIRECT_SALE' ? 'CUSTOMER / RECEIPT # (optional)' : 'VEHICLE / DRIVER NAME *'}
+          icon={mode === 'DIRECT_SALE' ? 'person-outline' : 'car-outline'}
+        />
+        <TextInput
+          style={styles.input}
+          placeholder={mode === 'DIRECT_SALE' ? 'e.g. Aling Nena Store or Receipt #104' : 'e.g. Truck 1 - Driver Jun'}
+          placeholderTextColor="#94A3B8"
+          value={referenceTag}
+          onChangeText={setReferenceTag}
+        />
+      </View>
 
       <TouchableOpacity
         style={[styles.button, (submitting || isInsufficient) && styles.buttonDisabled]}
         onPress={handleSubmit}
         disabled={submitting || isInsufficient}
+        activeOpacity={0.85}
       >
         {submitting ? (
           <ActivityIndicator color="#fff" />
@@ -340,82 +373,154 @@ export default function ReleaseScreen() {
   );
 }
 
+function SectionLabel({ text, icon }: { text: string; icon: keyof typeof Ionicons.glyphMap }) {
+  return (
+    <View style={styles.sectionHeader}>
+      <View style={styles.sectionIconWrap}>
+        <Ionicons name={icon} size={15} color="#2563EB" />
+      </View>
+      <Text style={styles.sectionLabel}>{text}</Text>
+    </View>
+  );
+}
+
+const softShadow = {
+  shadowColor: '#0F172A',
+  shadowOpacity: 0.07,
+  shadowRadius: 8,
+  shadowOffset: { width: 0, height: 3 },
+  elevation: 2,
+} as const;
+
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC', padding: 16 },
+  container: { flex: 1, backgroundColor: '#F1F5F9' },
+  content: { padding: 16, paddingBottom: 40 },
+
+  // ── Mode switcher ─────────────────────────────────────
   modeTabs: {
-    flexDirection: 'row',
-    backgroundColor: '#E2E8F0',
-    borderRadius: 12,
-    padding: 4,
-    marginBottom: 8,
+    flexDirection: 'row', backgroundColor: '#E2E8F0',
+    borderRadius: 18, padding: 4, marginBottom: 14,
   },
   modeTab: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 10,
-    borderRadius: 8,
+    flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    gap: 6, paddingVertical: 11, borderRadius: 14,
   },
   modeTabActive: {
-    backgroundColor: '#fff',
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
+    backgroundColor: '#2563EB',
+    shadowColor: '#2563EB', shadowOpacity: 0.35, shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 }, elevation: 3,
   },
   modeTabText: { fontSize: 13, fontWeight: '600', color: '#64748B' },
-  modeTabTextActive: { color: '#0F172A', fontWeight: '700' },
-  sectionLabel: { fontSize: 11, fontWeight: '700', color: '#64748B', letterSpacing: 1, marginTop: 16, marginBottom: 8 },
-  chipRow: { flexDirection: 'row', marginBottom: 4 },
-  chip: { borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8, marginRight: 8, backgroundColor: '#fff' },
-  chipSelected: { backgroundColor: '#16A34A', borderColor: '#16A34A' },
+  modeTabTextActive: { color: '#FFFFFF', fontWeight: '700' },
+
+  // ── Cards & section headers ───────────────────────────
+  card: {
+    backgroundColor: '#FFFFFF', borderRadius: 20, padding: 16, marginBottom: 14,
+    borderTopWidth: 3, borderTopColor: '#2563EB',
+    ...softShadow,
+  },
+  sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 },
+  sectionIconWrap: {
+    width: 26, height: 26, borderRadius: 8, backgroundColor: '#EFF6FF',
+    alignItems: 'center', justifyContent: 'center',
+  },
+  sectionLabel: { fontSize: 12, fontWeight: '700', color: '#334155', letterSpacing: 0.6 },
+
+  // ── Product chips ─────────────────────────────────────
+  chipRow: { flexDirection: 'row' },
+  chip: {
+    borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 22,
+    paddingHorizontal: 16, paddingVertical: 10, marginRight: 8, backgroundColor: '#F8FAFC',
+  },
+  chipSelected: {
+    backgroundColor: '#0B2A5B', borderColor: '#0B2A5B',
+    shadowColor: '#0B2A5B', shadowOpacity: 0.3, shadowRadius: 6,
+    shadowOffset: { width: 0, height: 3 }, elevation: 3,
+  },
   chipText: { fontSize: 13, color: '#334155' },
-  chipTextSelected: { color: '#fff', fontWeight: '600' },
-  stockInfo: { backgroundColor: '#F0FDF4', borderRadius: 10, padding: 12, marginTop: 8, borderWidth: 1, borderColor: '#DCFCE7' },
-  stockInfoText: { color: '#15803D', fontSize: 13, fontWeight: '700' },
-  stockPriceText: { color: '#166534', fontSize: 12, marginTop: 2 },
+  chipTextSelected: { color: '#fff', fontWeight: '700' },
+  stockInfo: {
+    flexDirection: 'row', alignItems: 'center', gap: 10,
+    backgroundColor: '#EFF6FF', borderLeftWidth: 4, borderLeftColor: '#2563EB',
+    borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, marginTop: 14,
+  },
+  stockInfoText: { color: '#1D4ED8', fontSize: 13, fontWeight: '700' },
+  stockPriceText: { color: '#1E40AF', fontSize: 12, marginTop: 2 },
+
+  // ── Quantity inputs ───────────────────────────────────
   inputRow: { flexDirection: 'row', gap: 12 },
   inputGroup: { flex: 1 },
-  inputLabel: { fontSize: 12, color: '#64748B', marginBottom: 4, fontWeight: '500' },
-  input: { borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 10, padding: 14, fontSize: 16, backgroundColor: '#fff', color: '#0F172A', marginBottom: 4 },
-  totalCalc: { color: '#16A34A', fontWeight: '600', fontSize: 14, marginTop: 6 },
+  inputLabel: { fontSize: 12, color: '#64748B', fontWeight: '600', marginBottom: 6 },
+  qtyInput: {
+    borderWidth: 1.5, borderColor: '#E2E8F0', borderRadius: 14,
+    paddingVertical: 14, fontSize: 26, fontWeight: '800', textAlign: 'center',
+    backgroundColor: '#F8FAFC', color: '#0B2A5B',
+  },
+  totalPill: {
+    backgroundColor: '#DCFCE7', borderRadius: 12,
+    paddingHorizontal: 12, paddingVertical: 10, marginTop: 14,
+  },
+  totalPillError: { backgroundColor: '#FEE2E2' },
+  totalCalc: { color: '#15803D', fontWeight: '700', fontSize: 14 },
   totalCalcError: { color: '#DC2626' },
+
+  // ── Cash card (navy, the standout element) ────────────
   cashCard: {
-    backgroundColor: '#EFF6FF',
-    borderRadius: 12,
-    padding: 14,
-    marginTop: 12,
-    borderWidth: 1,
-    borderColor: '#BFDBFE',
+    backgroundColor: '#0B2A5B', borderRadius: 22, padding: 16, marginBottom: 14,
+    overflow: 'hidden',
+    shadowColor: '#0B2A5B', shadowOpacity: 0.3, shadowRadius: 14,
+    shadowOffset: { width: 0, height: 8 }, elevation: 6,
+  },
+  bubbleLg: {
+    position: 'absolute', right: -30, top: -36, width: 130, height: 130, borderRadius: 65,
+    backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.14)',
+  },
+  bubbleSm: {
+    position: 'absolute', right: 96, top: 62, width: 20, height: 20, borderRadius: 10,
+    backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.25)',
   },
   cashHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 10,
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
+    marginBottom: 14,
   },
-  cashTitle: { fontSize: 11, fontWeight: '700', color: '#1E40AF', letterSpacing: 0.5 },
-  priceSubHint: { fontSize: 12, color: '#3B82F6', marginTop: 2 },
-  priceWarningBox: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#FEF3C7', padding: 8, borderRadius: 8, marginBottom: 8 },
+  cashTitle: { fontSize: 12, fontWeight: '700', color: '#93C5FD', letterSpacing: 0.6 },
+  priceSubHint: { fontSize: 12, color: '#BFDBFE', marginTop: 3 },
+  expectedAmountText: { fontSize: 28, fontWeight: '800', color: '#FFFFFF', letterSpacing: -0.5 },
+  priceWarningBox: {
+    flexDirection: 'row', alignItems: 'center', gap: 6,
+    backgroundColor: '#FEF3C7', padding: 10, borderRadius: 10, marginBottom: 8,
+  },
   priceWarningText: { fontSize: 12, color: '#92400E', flex: 1 },
-  expectedAmountText: { fontSize: 20, fontWeight: '800', color: '#1E40AF' },
-  dispatchHint: { fontSize: 12, color: '#1E40AF', lineHeight: 18 },
+  cashInputLabel: { fontSize: 12, color: '#BFDBFE', fontWeight: '600', marginBottom: 6 },
+  cashInput: {
+    borderRadius: 14, paddingHorizontal: 14, paddingVertical: 13,
+    fontSize: 17, backgroundColor: '#FFFFFF', color: '#0F172A',
+  },
+  cashInputBold: { fontWeight: '800' },
+  dispatchHint: { fontSize: 12, color: '#BFDBFE', lineHeight: 18, marginTop: 10 },
   varianceBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    borderRadius: 8,
-    marginTop: 6,
+    flexDirection: 'row', alignItems: 'center', gap: 8,
+    paddingHorizontal: 12, paddingVertical: 10, borderRadius: 12, marginTop: 12,
   },
   varianceExact: { backgroundColor: '#DCFCE7' },
   varianceShort: { backgroundColor: '#FEE2E2' },
   varianceOver: { backgroundColor: '#FEF3C7' },
   varianceText: { fontSize: 13, fontWeight: '700' },
-  button: { backgroundColor: '#16A34A', borderRadius: 10, padding: 16, alignItems: 'center', marginTop: 20, marginBottom: 40 },
+
+  // ── Reference input ───────────────────────────────────
+  input: {
+    borderWidth: 1.5, borderColor: '#E2E8F0', borderRadius: 14,
+    paddingHorizontal: 14, paddingVertical: 14, fontSize: 15,
+    backgroundColor: '#F8FAFC', color: '#0F172A',
+  },
+
+  // ── Submit button ─────────────────────────────────────
+  button: {
+    backgroundColor: '#2563EB', borderRadius: 28, paddingVertical: 17,
+    alignItems: 'center', justifyContent: 'center', marginTop: 6,
+    shadowColor: '#2563EB', shadowOpacity: 0.35, shadowRadius: 12,
+    shadowOffset: { width: 0, height: 6 }, elevation: 5,
+  },
   buttonDisabled: { opacity: 0.4 },
   buttonText: { color: '#fff', fontSize: 16, fontWeight: '700' },
 });
