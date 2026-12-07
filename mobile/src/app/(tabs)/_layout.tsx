@@ -1,4 +1,4 @@
-import { Tabs, Redirect } from 'expo-router';
+    import { Tabs, Redirect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import HeaderMenu from '../../client/components/HeaderMenu';
 import HeaderRightStatus from '../../client/components/HeaderRightStatus';
